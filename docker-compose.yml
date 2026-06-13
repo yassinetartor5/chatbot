@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  # 1. Le conteneur de votre application Python
+  chatbot-web:
+    build: . # Construit l'image à partir du Dockerfile présent dans ce dossier
+    ports:
+      - "5000:5000" # Lie le port 5000 de votre PC au port 5000 du conteneur
+    environment:
+      # TRÈS IMPORTANT : Au lieu d'utiliser 'http://localhost:11434' dans votre code Python,
+      # vous devez configurer votre client Ollama pour pointer vers 'http://ollama-ia:11434'
+      - OLLAMA_HOST=http://ollama-ia:11434
+    depends_on:
+      - ollama-ia # Indique à Docker de démarrer Ollama avant de lancer le serveur Python
+    volumes:
+      - ./medical_db:/app/medical_db # Persistance de votre base de données locale
+      - ./patient_data.csv:/app/patient_data.csv # Accès à votre fichier de données
+
+  # 2. Le conteneur officiel Ollama
+  ollama-ia:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434" # Expose le port d'Ollama
+    volumes:
+      # Ce volume est crucial : il évite que les modèles d'IA téléchargés 
+      # ne soient supprimés à chaque fois que vous éteignez le conteneur.
+      - ollama_storage:/root/.ollama
+
+volumes:
+  ollama_storage: # Crée un espace de stockage virtuel géré par Docker
